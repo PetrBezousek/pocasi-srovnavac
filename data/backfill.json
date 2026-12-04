@@ -7,5 +7,14 @@
    "10m": "https://opendata.chmi.cz/meteorology/climate/recent/data/10min/10/10m-0-20000-0-11679-202610.json",
    "1h": "https://opendata.chmi.cz/meteorology/climate/recent/data/1hour/10/1h-0-20000-0-11679-202610.json"
   }
+ },
+ "2026-11": {
+  "checked": "2026-12-04T04:29:26Z",
+  "done": true,
+  "hours": 720,
+  "files": {
+   "10m": "https://opendata.chmi.cz/meteorology/climate/recent/data/10min/11/10m-0-20000-0-11679-202611.json",
+   "1h": "https://opendata.chmi.cz/meteorology/climate/recent/data/1hour/11/1h-0-20000-0-11679-202611.json"
+  }
  }
 }
