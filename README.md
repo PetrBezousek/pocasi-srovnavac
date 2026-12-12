@@ -45,7 +45,11 @@ Hlavní stránka (`docs/index.html`) ukazuje předpověď na 7 dní. Data stahuj
 živě v prohlížeči z Open-Meteo, Bright Sky a MET Norway. Pro každou veličinu
 (teplota, srážky, vítr) a předstih (1–24, 25–48, 49–72 h) použije model, který
 podle `results.json` vyšel nejlépe; když pro danou hodinu data nemá, vezme
-další v pořadí. U teploty a větru odečte jeho naměřenou soustavnou chybu.
+další v pořadí. U větru odečte jeho naměřenou soustavnou chybu; u teploty
+ne – vyhodnocení k 12. 12. 2026 ukázalo, že oprava předpověď zhoršuje.
+„Šance na srážky“ je podíl ze všech 13 modelů, které v danou dobu srážky
+hlásí; množství je z nejpřesnějšího srážkového modelu. Stránku lze přidat na
+plochu telefonu jako aplikaci a při otevření hned ukáže poslední stažená data.
 Teplota a vítr se řadí podle průměrné chyby, srážky podle CSI (trefené srážky
 / trefené + nezachycené + plané poplachy). Za 72 h se použije pořadí pro
 49–72 h a dny jsou označené jako neověřené.

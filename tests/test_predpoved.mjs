@@ -19,9 +19,10 @@ const choice = {
 // --- bucket
 assert.equal(P.bucketOf(1), "1-24"); assert.equal(P.bucketOf(25), "25-48"); assert.equal(P.bucketOf(72), "49-72"); assert.equal(P.bucketOf(73), null);
 
-// --- potřební poskytovatelé
+// --- potřební poskytovatelé: nejlepší + všechny Open-Meteo modely
 const need = P.neededProviders(choice);
-for (const p of ["openmeteo_best_match", "brightsky", "openmeteo_icon_d2", "openmeteo_gem_seamless", "metno", "openmeteo_ecmwf_aifs025_single"])
+for (const p of ["openmeteo_best_match", "brightsky", "openmeteo_icon_d2", "openmeteo_gem_seamless", "metno",
+                 "openmeteo_ecmwf_aifs025_single", "openmeteo_knmi_seamless"])
   assert.ok(need.includes(p), p);
 
 // --- Open-Meteo: ICON-D2 končí po 48 h, ostatní jedou 8 dní
@@ -34,10 +35,11 @@ for (const m of models) {
   hourly[`wind_speed_10m_${m}`] = times.map(() => 3);
   hourly[`cloud_cover_${m}`] = times.map(() => 50);
   hourly[`weather_code_${m}`] = times.map(() => 3);
-  hourly[`is_day_${m}`] = times.map(t => 1);
+  hourly[`is_day_${m}`] = times.map(() => 1);
 }
 const om = P.parseOpenMeteo({hourly}, models);
 assert.equal(om.openmeteo_icon_d2.temp.size, times.filter(t => t <= now + 48 * H).length);
+assert.equal(P.parseOpenMeteo({hourly}, ["neexistuje"]).openmeteo_neexistuje, undefined);
 
 // --- Bright Sky jen 30 h, rychlost v km/h
 const bs = P.parseBrightsky({sources: [{id: 1, observation_type: "forecast"}],
@@ -52,35 +54,61 @@ const mt = P.parseMetno({properties: {timeseries: [
 assert.equal(mt.metno.precip.get(Date.parse("2026-11-17T01:00:00Z")), 0.4);
 assert.equal(mt.metno.precip.get(Date.parse("2026-11-18T03:00:00Z")), 0.5);
 
-// --- skládání
+// --- skládání: teplota BEZ opravy biasu, vítr s opravou
+assert.equal(P.CORRECT_BIAS.temp, false);
 const rows = P.blend({...om, ...bs, ...mt}, choice, now);
 assert.equal(rows.length, 168);
 const r1 = rows[0];
 assert.equal(r1.lead, 1);
-assert.equal(r1.src.temp, "brightsky"); assert.ok(Math.abs(r1.temp - 8.1) < 1e-9);       // 8 − (−0,1)
-assert.equal(r1.src.wind, "openmeteo_icon_d2"); assert.ok(Math.abs(r1.wind - 3.28) < 1e-9); // 3 − (−0,28)
+assert.equal(r1.src.temp, "brightsky"); assert.equal(r1.temp, 8);
+assert.equal(r1.src.wind, "openmeteo_icon_d2"); assert.ok(Math.abs(r1.wind - 3.28) < 1e-9);
 assert.equal(r1.src.precip, "openmeteo_gem_seamless"); assert.equal(r1.precip, 0.5);
-const r30 = rows.find(r => r.lead === 31);                 // 25–48: ICON-D2 s opravou +0,5
-assert.equal(r30.src.temp, "openmeteo_icon_d2"); assert.ok(Math.abs(r30.temp - 9.5) < 1e-9);
-const r60 = rows.find(r => r.lead === 60);
-assert.equal(r60.src.temp, "openmeteo_ecmwf_aifs025_single"); assert.equal(r60.temp, 10);  // bias 0,05 < 0,1 -> bez opravy
+// šance: z modelů se srážkami v té hodině hlásí déšť jen GEM
+assert.equal(r1.nModels, 5); assert.ok(Math.abs(r1.chance - 1 / 5) < 1e-9);
+const r30 = rows.find(r => r.lead === 31);
+assert.equal(r30.src.temp, "openmeteo_icon_d2"); assert.equal(r30.temp, 10);
 const r100 = rows.find(r => r.lead === 100);
 assert.equal(r100.verified, false); assert.equal(r100.src.temp, "openmeteo_ecmwf_aifs025_single");
-// 25–48 nemá pořadí pro srážky -> výchozí pořadí (Bright Sky už nemá data -> best_match)
 assert.equal(rows.find(r => r.lead === 40).src.precip, "openmeteo_best_match");
-
-// --- bez výsledků analýzy: výchozí pořadí
 assert.equal(P.blend({...om, ...bs}, {}, now)[0].src.temp, "brightsky");
 
-// --- denní souhrn
+// --- pocitová teplota
+assert.equal(P.feelsLike(15, 5), 15);
+assert.ok(P.feelsLike(-2, 5) < -6 && P.feelsLike(-2, 5) > -9);
+assert.equal(P.feelsLike(-2, 0.5), -2);
+
+// --- denní souhrn + šance za den
 const days = P.daily(rows);
 assert.ok(days.length >= 7 && days.length <= 9);
 assert.ok(days[1].tmin <= days[1].tmax);
 assert.equal(days[0].verified, true); assert.equal(days.at(-1).verified, false);
+assert.ok(days[1].chance > 0 && days[1].chance < 1);
+assert.equal(typeof days[1].text, "string");
 
-// --- ikony: vybraný srážkový model má přednost
+// --- ikony
 assert.equal(P.iconFor({precip: 0, cloud: 10, isDay: true, code: 61}).t, "jasno");
-assert.equal(P.iconFor({precip: 1, temp: -1, cloud: 90}).t, "sněžení");
+assert.equal(P.iconFor({precip: 1, snow: true, cloud: 90}).t, "sněžení");
+
+// --- odpověď „bude pršet?“ na syntetických řádcích
+const mk = (spec) => spec.map(([lead, precip, temp = 5, chance = precip >= 0.1 ? 0.8 : 0]) =>
+  ({t: Math.ceil(now / H) * H + (lead - 1) * H, lead, precip, temp, snow: temp <= 0.5, chance, verified: lead <= 72, isDay: true, cloud: 80}));
+const dryRows = mk(Array.from({length: 72}, (_, i) => [i + 1, i + 1 >= 50 && i + 1 < 54 ? 1.0 : 0]));
+let o = P.rainOutlook(dryRows, now);
+assert.equal(o.kind, "dry"); assert.match(o.head, /nezaprší/); assert.match(o.detail, /Další déšť/);
+const wetRows = mk(Array.from({length: 48}, (_, i) => [i + 1, i + 1 >= 6 && i + 1 <= 9 ? 1.2 : 0]));
+o = P.rainOutlook(wetRows, now);
+assert.equal(o.kind, "rain"); assert.match(o.head, /začne pršet/); assert.match(o.detail, /asi 5 mm/);
+const nowRain = mk(Array.from({length: 48}, (_, i) => [i + 1, i < 3 ? 0.3 : 0]));
+assert.equal(P.rainOutlook(nowRain, now).head, "Prší");
+const snowRows = mk(Array.from({length: 48}, (_, i) => [i + 1, i >= 2 && i < 8 ? 0.8 : 0, -3]));
+o = P.rainOutlook(snowRows, now);
+assert.equal(o.kind, "snow"); assert.match(o.detail, /cm sněhu/);
+const maybeRows = mk(Array.from({length: 48}, (_, i) => [i + 1, 0, 5, i === 10 ? 0.5 : 0]));
+assert.equal(P.rainOutlook(maybeRows, now).kind, "maybe");
+
+// --- náledí
+const ice = mk([[1, 0.5, 3], [2, 0, -1], [3, 0, -2], ...Array.from({length: 20}, (_, i) => [i + 4, 0, -2])]);
+assert.ok(P.iceRisk(ice, now)); assert.equal(P.iceRisk(dryRows, now), null);
 
 // --- stahování s výpadkem jednoho zdroje
 const fake = async url => {

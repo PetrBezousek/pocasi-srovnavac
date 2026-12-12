@@ -3,123 +3,157 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Počasí">
 <title>Počasí Ústí nad Orlicí</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛅</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root {
   color-scheme: light;
-  --page: #f9f9f7; --surface: #fcfcfb; --border: rgba(11,11,11,.10);
-  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781; --grid: #e1e0d9; --axis: #c3c2b7;
-  --temp: #eb6834; --rain: #2a78d6; --rain-soft: #9ec5f4; --wash: #f0efec;
+  --page: #f6f5f2; --surface: #fcfcfb; --border: rgba(11,11,11,.08);
+  --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781; --grid: #e7e6e0; --axis: #c3c2b7;
+  --temp: #eb6834; --temp-fill: rgba(235,104,52,.12); --cold: #2a78d6;
+  --rain: #2a78d6; --snow: #6250d6; --night: rgba(11,11,11,.035);
+  --wash-rain: #e8f1fc; --wash-snow: #eeecfb; --wash-dry: #fbf3e4; --wash-maybe: #f0efec;
+  --warn-bg: #fdf0e4; --warn-ink: #8a4a12;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --page: #0d0d0d; --surface: #1a1a19; --border: rgba(255,255,255,.10);
+    --page: #0d0d0d; --surface: #1a1a19; --border: rgba(255,255,255,.09);
     --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781; --grid: #2c2c2a; --axis: #383835;
-    --temp: #d95926; --rain: #3987e5; --rain-soft: #1c5cab; --wash: #232321;
+    --temp: #ec7a4b; --temp-fill: rgba(236,122,75,.14); --cold: #3987e5;
+    --rain: #3987e5; --snow: #9085e9; --night: rgba(255,255,255,.035);
+    --wash-rain: #14243a; --wash-snow: #1f1d36; --wash-dry: #2a2214; --wash-maybe: #232321;
+    --warn-bg: #2e2112; --warn-ink: #f3b77d;
   }
 }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; background: var(--page); color: var(--ink);
-  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
-main { max-width: 760px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 48px; }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-h1 { font-size: 20px; margin: 0; }
-h2 { font-size: 16px; margin: 0 0 10px; }
-.meta { color: var(--muted); font-size: 13px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 560px; margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
 .num { font-variant-numeric: tabular-nums; }
+header { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+header h1 { font-size: 17px; font-weight: 600; margin: 0; flex: 1; }
+header .upd { color: var(--muted); font-size: 13px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 20px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink-2); font-size: 18px; display: grid; place-items: center; cursor: pointer; }
+.icon-btn.spin span { display: inline-block; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-btn.spin span { animation: none; } }
 
-/* teď */
-.now { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; }
-.now .ico { font-size: 56px; line-height: 1; grid-row: span 2; }
-.now .t { font-size: 48px; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
-.now .d { color: var(--ink-2); }
-.now .facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; color: var(--ink-2); font-size: 14px; }
-.now .facts b { color: var(--ink); font-weight: 600; }
-.summary { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--grid); color: var(--ink-2); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+.card h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; color: var(--ink-2); }
 
-/* hodiny */
-.strip { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -16px; padding: 0 16px 4px;
-  scrollbar-width: thin; }
-.hr { flex: 0 0 52px; text-align: center; scroll-snap-align: start; padding: 6px 0; border-radius: 10px; }
-.hr.day0 { background: var(--wash); }
-.hr .h { color: var(--muted); font-size: 12px; }
-.hr .i { font-size: 22px; line-height: 1.5; }
-.hr .tt { font-weight: 600; }
-.hr .p { color: var(--rain); font-size: 12px; min-height: 1.2em; }
-.hr .dl { color: var(--ink-2); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+/* hero */
+.hero { padding: 18px 18px 16px; transition: background .3s; }
+.hero.rain { background: var(--wash-rain); } .hero.snow { background: var(--wash-snow); }
+.hero.dry { background: var(--wash-dry); } .hero.maybe { background: var(--wash-maybe); }
+.now { display: flex; align-items: center; gap: 14px; }
+.now .ico { font-size: 60px; line-height: 1; }
+.now .t { font-size: 56px; font-weight: 650; line-height: 1; letter-spacing: -.03em; }
+.now .sub { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+.answer { margin-top: 16px; }
+.answer h2 { font-size: 23px; line-height: 1.2; font-weight: 700; color: var(--ink); margin: 0 0 4px; letter-spacing: -.01em; }
+.answer p { margin: 0; color: var(--ink-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.chip { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font-size: 14px; color: var(--ink-2); }
+.chip b { color: var(--ink); font-weight: 600; }
+.warn { margin-top: 12px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 9px 12px; font-size: 14px; }
 
-/* graf */
-.chart { position: relative; }
+/* grafy */
+.chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .chart svg { display: block; overflow: visible; }
-.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 8px; padding: 6px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); white-space: nowrap; z-index: 2; }
-.tip b { display: block; }
+.read { min-height: 22px; font-size: 14px; color: var(--ink-2); margin: -4px 0 8px; }
+.read b { color: var(--ink); }
+.empty { color: var(--ink-2); font-size: 15px; padding: 4px 0; }
+.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 
 /* dny */
-.days { display: grid; }
-.dy { display: grid; grid-template-columns: 74px 34px 1fr auto; align-items: center; gap: 10px;
-  padding: 10px 0; border-top: 1px solid var(--grid); }
-.dy:first-child { border-top: 0; }
-.dy .n { font-weight: 600; }
-.dy .n small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
-.dy .i { font-size: 26px; text-align: center; }
-.range { position: relative; height: 6px; border-radius: 3px; background: var(--wash); }
-.range span { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--temp); opacity: .85; }
-.dy .tx { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; }
-.dy .tx .lo { color: var(--ink-2); }
-.dy .side { text-align: right; font-size: 13px; color: var(--ink-2); min-width: 64px; }
-.dy .side .pr { color: var(--rain); font-weight: 600; }
-.dy.unv { opacity: .62; }
-.legend-unv { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.day { border-top: 1px solid var(--grid); }
+.day:first-of-type { border-top: 0; }
+.day > button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
+  display: grid; grid-template-columns: 1fr 34px 64px 112px; align-items: center; gap: 8px; padding: 12px 0; min-height: 56px; }
+.day .n { font-weight: 600; line-height: 1.2; }
+.day .n small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+.day .i { font-size: 26px; text-align: center; }
+.day .p { text-align: right; font-size: 14px; line-height: 1.25; }
+.day .p .c { color: var(--rain); font-weight: 600; }
+.day .p .mm { color: var(--muted); font-size: 12px; }
+.day .p.snow .c { color: var(--snow); }
+.day .tr { display: grid; grid-template-columns: 30px 1fr 30px; align-items: center; gap: 6px; font-size: 15px; }
+.day .tr .lo { color: var(--ink-2); text-align: right; }
+.bar { position: relative; height: 6px; border-radius: 3px; background: var(--grid); }
+.bar span { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.day.unv > button { opacity: .6; }
+.day .detail { display: none; padding: 0 0 14px; }
+.day.open .detail { display: block; }
+.day .detail p { margin: 0 0 10px; color: var(--ink-2); font-size: 14px; }
+.slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; text-align: center; font-size: 13px; }
+.slots .h { color: var(--muted); font-size: 12px; }
+.slots .e { font-size: 20px; line-height: 1.5; }
+.slots .tt { font-weight: 600; }
+.slots .pr { color: var(--rain); font-size: 11px; min-height: 1.2em; }
+.slots .pr.snow { color: var(--snow); }
+.chev { color: var(--muted); font-size: 12px; margin-left: 4px; display: inline-block; transition: transform .2s; }
+.day.open .chev { transform: rotate(90deg); }
 
-/* zdroje */
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+details.about summary { cursor: pointer; font-weight: 600; color: var(--ink-2); font-size: 15px; list-style: none; }
+details.about summary::-webkit-details-marker { display: none; }
+details.about summary::after { content: " ›"; color: var(--muted); }
+details.about[open] summary::after { content: " ⌄"; }
+details.about p, details.about li { color: var(--ink-2); font-size: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
 th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--grid); vertical-align: top; }
 th { color: var(--muted); font-weight: 500; }
 td small { color: var(--muted); }
-.note { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
-.err { color: #d03b3b; font-size: 13px; }
 a { color: var(--rain); }
-.loading { padding: 40px 0; text-align: center; color: var(--muted); }
-button.link { background: none; border: 0; color: var(--rain); font: inherit; padding: 0; cursor: pointer; }
+.err { color: #d03b3b; font-size: 13px; margin: 8px 0 0; }
+.skeleton { height: 220px; display: grid; place-items: center; color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Ústí nad Orlicí</h1>
-    <span class="meta" id="upd">Načítám…</span>
+    <span class="upd" id="upd"></span>
+    <button class="icon-btn" id="refresh" aria-label="Aktualizovat předpověď"><span>↻</span></button>
   </header>
 
-  <section class="card" id="nowCard"><div class="loading">Stahuji předpovědi…</div></section>
+  <section class="card hero" id="hero"><div class="skeleton">Stahuji předpověď…</div></section>
 
   <section class="card">
-    <h2>Dalších 36 hodin</h2>
-    <div class="strip" id="strip"></div>
+    <h2>Srážky na 24 hodin</h2>
+    <div class="read" id="rainRead"></div>
+    <div class="chart" id="rainChart" style="height:120px"></div>
+    <div class="legend" id="rainLegend"></div>
   </section>
 
   <section class="card">
-    <h2>Teplota a srážky na 3 dny</h2>
-    <div class="chart" id="chartT" style="height:170px"></div>
-    <div class="chart" id="chartP" style="height:90px;margin-top:6px"></div>
+    <h2>Teplota na 2 dny</h2>
+    <div class="read" id="tempRead"></div>
+    <div class="chart" id="tempChart" style="height:180px"></div>
+  </section>
+
+  <section class="card" id="daysCard">
+    <h2>Příštích 7 dní</h2>
+    <div id="days"></div>
   </section>
 
   <section class="card">
-    <h2>Na 7 dní</h2>
-    <div class="days" id="days"></div>
-    <p class="legend-unv">Bledší dny jsou za hranicí 72 h, pro kterou je přesnost ověřená. Model se pro ně vybírá podle výsledků na 49–72 h.</p>
-  </section>
-
-  <section class="card">
-    <h2>Odkud předpověď je</h2>
-    <div id="src"></div>
-    <p class="note">Pro každou veličinu a předstih se použije model, který byl v Ústí nejpřesnější. U teploty a větru se odečte jeho naměřená soustavná chyba. Ikony a oblačnost jsou z Open-Meteo (automatický výběr) a hodnoceny nejsou.
-      <a href="srovnani.html">Podrobné srovnání modelů →</a></p>
+    <details class="about">
+      <summary>Jak předpověď vzniká</summary>
+      <p>Pro každou veličinu a předstih se vezme model, který byl v Ústí nejpřesnější podle měření ČHMÚ. <b>Šance na srážky</b> je podíl ze všech 13 modelů, které v danou dobu srážky hlásí; množství je z nejpřesnějšího srážkového modelu. Bledší dny jsou za hranicí 3 dnů, pro kterou je přesnost ověřená. Ikony a oblačnost jsou z Open-Meteo a hodnoceny nejsou.</p>
+      <div id="src"></div>
+      <p><a href="srovnani.html">Podrobné srovnání modelů →</a></p>
+    </details>
     <p class="err" id="errs"></p>
   </section>
 </main>
@@ -127,194 +161,266 @@ button.link { background: none; border: 0; color: var(--rain); font: inherit; pa
 <script src="predpoved.js"></script>
 <script>
 const P = window.Predpoved;
+const H = 3600e3, CACHE = "pocasi-cache-v2";
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const z = v => Object.is(v, -0) || Math.abs(v) < 0.05 ? 0 : v;   // žádné „−0“
-const f1 = v => v == null ? "–" : z(Math.round(v * 10) / 10).toLocaleString("cs-CZ", {maximumFractionDigits: 1, minimumFractionDigits: 0});
-const t0 = v => v == null ? "–" : z(Math.round(v)) + "°";
-const mm = v => v < 0.05 ? "" : (v < 1 ? v.toLocaleString("cs-CZ", {maximumFractionDigits: 1}) : Math.round(v)) + " mm";
-const fmtTime = (t, o) => new Intl.DateTimeFormat("cs-CZ", {timeZone: "Europe/Prague", ...o}).format(t);
-const hh = t => fmtTime(t, {hour: "2-digit", minute: "2-digit"});
-let R = {}, ROWS = [], LABEL = {};
+const z = v => Math.abs(v) < 0.05 ? 0 : v;
+const minus = s => s.replace("-", "−");      // typografické minus
+const f1 = v => v == null ? "–" : minus(z(Math.round(v * 10) / 10).toLocaleString("cs-CZ", {maximumFractionDigits: 1}));
+const t0 = v => v == null ? "–" : minus(String(z(Math.round(v)))) + "°";
+const pct = v => v == null ? "–" : Math.round(v * 100) + " %";
+const fmt = (t, o) => new Intl.DateTimeFormat("cs-CZ", {timeZone: "Europe/Prague", ...o}).format(t);
+const hh = t => fmt(t, {hour: "numeric", minute: "2-digit"});
+const cap = s => s.replace(/^./, c => c.toUpperCase());
+let R = {}, ROWS = [], LABEL = {}, ERRORS = {}, NOW = Date.now();
 
-function label(id) { return LABEL[id] || id; }
-function shortLabel(id) { return label(id).replace(/^Open-Meteo: /, "").replace(/^Open-Meteo \(automatický výběr\)$/, "Open-Meteo auto"); }
-
-function dayName(dayKey) {
-  const today = P.localDay(Date.now()), tomorrow = P.localDay(Date.now() + 864e5);
-  if (dayKey === today) return "Dnes"; if (dayKey === tomorrow) return "Zítra";
-  const d = new Date(dayKey + "T12:00:00");
-  return d.toLocaleDateString("cs-CZ", {weekday: "long"}).replace(/^./, c => c.toUpperCase());
+function dayName(key) {
+  if (key === P.localDay(NOW)) return "Dnes";
+  if (key === P.localDay(NOW + 24 * H)) return "Zítra";
+  return cap(new Date(key + "T12:00:00").toLocaleDateString("cs-CZ", {weekday: "long"}));
 }
+function windWord(w) { return w < 1.5 ? "bezvětří" : w < 4 ? "slabý" : w < 8 ? "mírný" : w < 11 ? "čerstvý" : "silný"; }
 
-function windWord(w) { return w < 1.5 ? "bezvětří" : w < 4 ? "slabý vítr" : w < 8 ? "mírný vítr" : w < 11 ? "čerstvý vítr" : "silný vítr"; }
-
-function renderNow() {
+// ------------------------------------------------------------------ hero
+function renderHero() {
   const r = ROWS[0]; if (!r) return;
-  const next3 = ROWS.slice(0, 3).reduce((a, x) => a + (x.precip || 0), 0);
+  const ic = P.iconFor(r), o = P.rainOutlook(ROWS, NOW), ice = P.iceRisk(ROWS, NOW);
   const [today, tomorrow] = P.daily(ROWS);
-  const ic = P.iconFor(r);
-  // večer už dnešek nic neřekne -> ukázat zítřek
-  const range = today && today.hours >= 6 ? ` · dnes ještě ${t0(today.tmin)} až ${t0(today.tmax)}`
-    : tomorrow ? ` · zítra ${t0(tomorrow.tmin)} až ${t0(tomorrow.tmax)}` : "";
-  // nejbližší déšť
-  const wet = ROWS.find(x => (x.precip || 0) >= 0.2);
-  let rain = "V příštích 3 dnech nemá pršet.";
-  if (wet && wet.lead <= 72) {
-    const end = ROWS.slice(ROWS.indexOf(wet)).find(x => (x.precip || 0) < 0.1);
-    const sum = ROWS.filter(x => x.t >= wet.t && (!end || x.t < end.t)).reduce((a, x) => a + (x.precip || 0), 0);
-    rain = wet.lead <= 1 ? `Právě prší, do ${end ? hh(end.t) : "odvolání"} spadne asi ${f1(sum)} mm.`
-      : `Další déšť: ${dayLabelFor(wet.t)} od ${hh(wet.t)}${end ? (P.localDay(end.t) !== P.localDay(wet.t)
-          ? `, potrvá do ${hh(end.t)} (${fmtTime(end.t, {weekday: "long"})})` : ` do ${hh(end.t)}`) : ""}, celkem asi ${f1(sum)} mm.`;
-  }
-  document.getElementById("nowCard").innerHTML = `
+  const feels = r.feels != null && Math.round(r.feels) < Math.round(r.temp) - 1 ? ` · pocitově ${t0(r.feels)}` : "";
+  const range = today && today.hours >= 6 ? `Dnes <b class="num">${t0(today.tmin)} až ${t0(today.tmax)}</b>`
+    : tomorrow ? `Zítra <b class="num">${t0(tomorrow.tmin)} až ${t0(tomorrow.tmax)}</b>` : "";
+  const hero = document.getElementById("hero");
+  hero.className = "card hero " + o.kind;
+  hero.innerHTML = `
     <div class="now">
-      <div class="ico" title="${ic.t}">${ic.e}</div>
-      <div class="t num">${f1(r.temp)}°</div>
-      <div class="d">${ic.t || ""}${range}</div>
-      <div class="facts">
-        <span>Vítr <b class="num">${f1(r.wind)} m/s</b> (${windWord(r.wind || 0)})</span>
-        <span>Srážky do 3 h <b class="num">${next3 < 0.05 ? "0" : f1(next3)} mm</b></span>
-      </div>
+      <div class="ico" role="img" aria-label="${ic.t}">${ic.e}</div>
+      <div><div class="t num">${f1(r.temp)}°</div><div class="sub">${cap(ic.t)}${feels}</div></div>
     </div>
-    <p class="summary">${rain}</p>`;
+    <div class="answer" aria-live="polite"><h2>${o.head}</h2><p>${o.detail}</p></div>
+    <div class="chips">
+      <span class="chip">Šance na srážky <b class="num">${pct(o.chance)}</b></span>
+      ${range ? `<span class="chip">${range}</span>` : ""}
+      <span class="chip">Vítr <b class="num">${f1(r.wind)} m/s</b> ${windWord(r.wind || 0)}</span>
+    </div>
+    ${ice ? `<div class="warn">⚠️ Pozor na náledí ${P.dayWord(ice.t, NOW) === "dnes" ? "" : P.dayWord(ice.t, NOW) + " "}kolem ${hh(ice.t)}: ${ice.why}.</div>` : ""}`;
 }
 
-// „zítra“, „v pondělí“, „ve středu“…
-const ACC = {"středa": "ve středu", "sobota": "v sobotu", "neděle": "v neděli", "čtvrtek": "ve čtvrtek"};
-function dayLabelFor(t) {
-  const n = dayName(P.localDay(t)).toLowerCase();
-  return n === "dnes" || n === "zítra" ? n : ACC[n] || "v " + n;
+// ------------------------------------------------------------------ grafy
+function setupScrub(el, rows, X, onPick) {
+  const pick = ev => {
+    const b = el.getBoundingClientRect(), x = ev.clientX - b.left;
+    let best = rows[0];
+    for (const r of rows) if (Math.abs(X(r.t) - x) < Math.abs(X(best.t) - x)) best = r;
+    onPick(best);
+  };
+  el.onpointerdown = ev => { pick(ev); el.setPointerCapture(ev.pointerId); };
+  el.onpointermove = ev => { if (ev.buttons || ev.pointerType === "mouse") pick(ev); };
+  // na dotyku hodnota po zvednutí prstu zůstane, myš ji po odjetí skryje
+  el.onpointerleave = ev => { if (ev.pointerType === "mouse") onPick(null); };
 }
 
-function renderStrip() {
-  let lastDay = P.localDay(ROWS[0].t), shade = true;
-  document.getElementById("strip").innerHTML = ROWS.slice(0, 36).map(r => {
-    const d = P.localDay(r.t), ic = P.iconFor(r);
-    const h = +fmtTime(r.t, {hour: "numeric"});
-    const wd = fmtTime(r.t, {weekday: "short"}).replace(/^./, c => c.toUpperCase());
-    if (d !== lastDay) shade = !shade;
-    const head = d !== lastDay ? `<div class="dl">${wd}</div>` : `<div class="h num">${h}</div>`;
-    lastDay = d;
-    return `<div class="hr ${shade ? "day0" : ""}" title="${hh(r.t)} · ${ic.t}">
-      ${head}<div class="i">${ic.e}</div><div class="tt num">${t0(r.temp)}</div><div class="p num">${mm(r.precip || 0)}</div></div>`;
-  }).join("");
+function renderRain() {
+  const rows = ROWS.slice(0, 24), el = document.getElementById("rainChart");
+  const total = rows.reduce((a, r) => a + (r.precip || 0), 0);
+  const maxChance = Math.max(0, ...rows.map(r => r.chance || 0));
+  const read = document.getElementById("rainRead");
+  if (total < 0.1) {
+    el.style.display = "none"; document.getElementById("rainLegend").innerHTML = "";
+    read.innerHTML = `<div class="empty">Bez srážek. ${maxChance >= 0.2 ? `Nejvíc ${pct(maxChance)} modelů hlásí přeháňku.` : "Modely se shodují."}</div>`;
+    return;
+  }
+  el.style.display = "";
+  const W = el.clientWidth, Ht = el.clientHeight, m = {l: 0, r: 0, t: 6, b: 22};
+  const cw = (W - m.l - m.r) / rows.length, X = t => m.l + ((t - rows[0].t) / H + 0.5) * cw;
+  const top = Math.max(1, ...rows.map(r => r.precip || 0));
+  const Y = v => Ht - m.b - Math.min(v, top) / top * (Ht - m.t - m.b);
+  const grid = css("--grid"), muted = css("--muted");
+  let s = `<svg width="${W}" height="${Ht}" role="img" aria-label="Srážky po hodinách na 24 hodin, celkem ${f1(total)} mm">`;
+  for (const v of [top / 2, top]) s += `<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="${grid}"/><text x="${W}" y="${Y(v) - 3}" text-anchor="end" font-size="10" fill="${muted}" class="num">${f1(v)} mm</text>`;
+  rows.forEach(r => {
+    // šance jako světlý sloupec v pozadí
+    if ((r.chance || 0) > 0) s += `<rect x="${X(r.t) - cw / 2 + 1}" y="${m.t}" width="${cw - 2}" height="${Ht - m.b - m.t}" rx="3" fill="${r.snow ? css("--snow") : css("--rain")}" opacity="${0.06 + 0.12 * r.chance}"/>`;
+    const v = r.precip || 0;
+    if (v >= 0.05) s += `<rect x="${X(r.t) - cw / 2 + 2}" y="${Y(v)}" width="${cw - 4}" height="${Y(0) - Y(v)}" rx="3" fill="${r.snow ? css("--snow") : css("--rain")}"/>`;
+  });
+  s += `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="${css("--axis")}"/>`;
+  rows.forEach((r, i) => { if (i % 3 === 0) s += `<text x="${X(r.t)}" y="${Ht - 6}" text-anchor="middle" font-size="11" fill="${muted}" class="num">${i === 0 ? "teď" : fmt(r.t, {hour: "numeric"})}</text>`; });
+  s += `<rect class="sel" y="${m.t}" width="${cw}" height="${Ht - m.b - m.t}" fill="none" stroke="${css("--ink-2")}" stroke-width="1.5" rx="4" visibility="hidden"/></svg>`;
+  el.innerHTML = s;
+  const snowy = rows.some(r => r.snow && (r.precip || 0) >= 0.05), rainy = rows.some(r => !r.snow && (r.precip || 0) >= 0.05);
+  document.getElementById("rainLegend").innerHTML = (rainy ? `<span><i style="background:${css("--rain")}"></i>déšť</span>` : "")
+    + (snowy ? `<span><i style="background:${css("--snow")}"></i>sníh</span>` : "") + `<span><i style="background:${css("--rain")};opacity:.25"></i>šance</span>`;
+  const def = `Celkem <b class="num">${f1(total)} mm</b> za 24 h · klepněte na sloupec`;
+  read.innerHTML = def;
+  const sel = el.querySelector(".sel");
+  setupScrub(el, rows, X, r => {
+    if (!r) { sel.setAttribute("visibility", "hidden"); read.innerHTML = def; return; }
+    sel.setAttribute("x", X(r.t) - cw / 2); sel.setAttribute("visibility", "visible");
+    const v = r.precip || 0;
+    read.innerHTML = `<b>${hh(r.t - H)}–${hh(r.t)}</b> · ${v >= 0.05 ? `${P.intensity(v, r.snow)}, <b class="num">${f1(v)} mm</b>` : "sucho"} · šance ${pct(r.chance)}`;
+  });
 }
 
-// --- grafy (SVG, společná osa x)
-function chart(el, rows, opt) {
-  const W = el.clientWidth, Ht = el.clientHeight, m = {l: 30, r: 8, t: 8, b: opt.axis ? 20 : 6};
+function renderTemp() {
+  const rows = ROWS.slice(0, 48).filter(r => r.temp != null), el = document.getElementById("tempChart");
+  if (rows.length < 2) { el.innerHTML = `<div class="empty">Teplota není k dispozici.</div>`; return; }
+  const W = el.clientWidth, Ht = el.clientHeight, m = {l: 28, r: 8, t: 18, b: 22};
   const t0_ = rows[0].t, t1 = rows.at(-1).t;
   const X = t => m.l + (t - t0_) / (t1 - t0_) * (W - m.l - m.r);
-  const vals = rows.map(opt.get).filter(v => v != null);
-  let lo = opt.zero ? 0 : Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals, opt.minMax || 0) + (opt.zero ? 0 : 1));
-  if (hi === lo) hi = lo + 1;
-  const step = opt.zero ? (hi <= 2 ? 0.5 : hi <= 6 ? 1 : 2) : (hi - lo <= 8 ? 2 : 5);
+  const temps = rows.map(r => r.temp);
+  let lo = Math.floor(Math.min(...temps) - 1), hi = Math.ceil(Math.max(...temps) + 1);
+  const step = hi - lo <= 8 ? 2 : hi - lo <= 16 ? 4 : 5;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
   const Y = v => Ht - m.b - (v - lo) / (hi - lo) * (Ht - m.t - m.b);
-  const grid = css("--grid"), muted = css("--muted"), axis = css("--axis"), surf = css("--surface");
-  let s = `<svg width="${W}" height="${Ht}" role="img" aria-label="${opt.aria}">`;
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step)
-    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${grid}"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="${muted}" class="num">${f1(v)}${opt.unitTick}</text>`;
-  // půlnoci
-  rows.forEach((r, i) => { if (i && P.localDay(r.t) !== P.localDay(rows[i - 1].t)) {
-    s += `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${m.t}" y2="${Ht - m.b}" stroke="${axis}" stroke-dasharray="3 3"/>`;
-    if (opt.axis) s += `<text x="${X(r.t) + 4}" y="${Ht - 5}" font-size="11" fill="${muted}">${fmtTime(r.t, {weekday: "short", day: "numeric", month: "numeric"})}</text>`; }
+  const grid = css("--grid"), muted = css("--muted"), axis = css("--axis"), surf = css("--surface"), col = css("--temp");
+  let s = `<svg width="${W}" height="${Ht}" role="img" aria-label="Teplota na 48 hodin">
+    <defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
+  // noci
+  let ns = null;
+  rows.forEach((r, i) => {
+    if (!r.isDay && ns == null) ns = r.t;
+    if ((r.isDay || i === rows.length - 1) && ns != null) { s += `<rect x="${X(ns)}" y="${m.t - 12}" width="${X(r.t) - X(ns)}" height="${Ht - m.b - m.t + 12}" fill="${css("--night")}"/>`; ns = null; }
   });
-  if (opt.type === "line") {
-    const pts = rows.filter(r => opt.get(r) != null);
-    s += `<path d="${pts.map((r, i) => `${i ? "L" : "M"}${X(r.t).toFixed(1)},${Y(opt.get(r)).toFixed(1)}`).join("")}" fill="none" stroke="${opt.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    // max a min s popiskem
-    const mx = pts.reduce((a, b) => opt.get(b) > opt.get(a) ? b : a), mn = pts.reduce((a, b) => opt.get(b) < opt.get(a) ? b : a);
-    for (const [r, dy] of [[mx, -8], [mn, 16]]) s += `<circle cx="${X(r.t)}" cy="${Y(opt.get(r))}" r="3.5" fill="${opt.color}" stroke="${surf}" stroke-width="2"/><text x="${X(r.t)}" y="${Y(opt.get(r)) + dy}" text-anchor="middle" font-size="11" fill="${css("--ink-2")}" class="num">${f1(opt.get(r))}°</text>`;
-  } else {
-    const bw = Math.max(2, (W - m.l - m.r) / rows.length - 1.5);
-    rows.forEach(r => { const v = opt.get(r) || 0; if (v >= 0.05)
-      s += `<rect x="${X(r.t) - bw / 2}" y="${Y(v)}" width="${bw}" height="${Y(0) - Y(v)}" rx="${Math.min(2, bw / 2)}" fill="${opt.color}"/>`; });
-    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="${axis}"/>`;
-    if (!vals.some(v => v >= 0.05)) s += `<text x="${(W + m.l) / 2}" y="${Ht / 2}" text-anchor="middle" font-size="12" fill="${muted}">Bez srážek</text>`;
+  for (let v = lo; v <= hi; v += step)
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? css("--cold") : grid}" ${v === 0 ? 'stroke-dasharray="4 4" opacity=".7"' : ""}/>
+      <text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="${v === 0 ? css("--cold") : muted}" class="num">${t0(v)}</text>`;
+  // půlnoci + popisky dnů
+  rows.forEach((r, i) => { if (i && P.localDay(r.t) !== P.localDay(rows[i - 1].t)) {
+    s += `<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${m.t - 12}" y2="${Ht - m.b}" stroke="${axis}"/>
+      <text x="${X(r.t) + 4}" y="${m.t - 4}" font-size="11" fill="${muted}">${dayName(P.localDay(r.t))}</text>`; } });
+  const firstMidnight = rows.find((r, i) => i && P.localDay(r.t) !== P.localDay(rows[i - 1].t));
+  if (!firstMidnight || X(firstMidnight.t) - m.l > 48)
+    s += `<text x="${m.l + 2}" y="${m.t - 4}" font-size="11" fill="${muted}">${dayName(P.localDay(rows[0].t))}</text>`;
+  for (let k = 0; k < 48; k += 6) { const r = rows[k]; if (r && k) s += `<text x="${X(r.t)}" y="${Ht - 6}" text-anchor="middle" font-size="11" fill="${muted}" class="num">${fmt(r.t, {hour: "numeric"})}</text>`; }
+  const path = rows.map((r, i) => `${i ? "L" : "M"}${X(r.t).toFixed(1)},${Y(r.temp).toFixed(1)}`).join("");
+  s += `<path d="${path}L${X(t1)},${Y(lo)}L${X(t0_)},${Y(lo)}Z" fill="url(#tg)"/>
+        <path d="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // min a max každého dne
+  const byDay = {}; rows.forEach(r => (byDay[P.localDay(r.t)] ||= []).push(r));
+  for (const rs of Object.values(byDay)) {
+    if (rs.length < 6) continue;
+    const mx = rs.reduce((a, b) => b.temp > a.temp ? b : a), mn = rs.reduce((a, b) => b.temp < a.temp ? b : a);
+    for (const [r, dy] of [[mx, -9], [mn, 17]]) {
+      const x = Math.max(m.l + 12, Math.min(W - m.r - 12, X(r.t)));
+      s += `<circle cx="${X(r.t)}" cy="${Y(r.temp)}" r="3.5" fill="${col}" stroke="${surf}" stroke-width="2"/>
+        <text x="${x}" y="${Y(r.temp) + dy}" text-anchor="middle" font-size="12" font-weight="600" fill="${css("--ink")}" class="num">${t0(r.temp)}</text>`;
+    }
   }
-  s += `<line class="cx" y1="${m.t}" y2="${Ht - m.b}" stroke="${muted}" visibility="hidden"/><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${Ht}" fill="transparent"/></svg>`;
-  el.innerHTML = s; el.X = X; el.m = m; el.W = W; el.rows = rows;
+  s += `<circle cx="${X(rows[0].t)}" cy="${Y(rows[0].temp)}" r="5" fill="${surf}" stroke="${col}" stroke-width="2.5"/>
+    <g class="cur" visibility="hidden"><line y1="${m.t}" y2="${Ht - m.b}" stroke="${css("--ink-2")}"/><circle r="5" fill="${col}" stroke="${surf}" stroke-width="2"/></g></svg>`;
+  el.innerHTML = s;
+  const read = document.getElementById("tempRead"), cur = el.querySelector(".cur");
+  const def = `Klepněte nebo táhněte po grafu pro hodnotu v čase`;
+  read.innerHTML = def;
+  setupScrub(el, rows, X, r => {
+    if (!r) { cur.setAttribute("visibility", "hidden"); read.innerHTML = def; return; }
+    cur.setAttribute("visibility", "visible");
+    cur.querySelector("line").setAttribute("x1", X(r.t)); cur.querySelector("line").setAttribute("x2", X(r.t));
+    cur.querySelector("circle").setAttribute("cx", X(r.t)); cur.querySelector("circle").setAttribute("cy", Y(r.temp));
+    const feels = r.feels != null && Math.round(r.feels) < Math.round(r.temp) - 1 ? ` (pocitově ${t0(r.feels)})` : "";
+    read.innerHTML = `<b>${dayName(P.localDay(r.t))} ${hh(r.t)}</b> · <b class="num">${f1(r.temp)} °C</b>${feels} · ${P.iconFor(r).t}`;
+  });
 }
 
-function hoverCharts(ids) {
-  const els = ids.map(i => document.getElementById(i));
-  const tip = document.createElement("div"); tip.className = "tip"; tip.style.display = "none";
-  els[0].appendChild(tip);
-  const move = ev => {
-    const el = els[0], b = el.getBoundingClientRect();
-    const x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - b.left;
-    const rows = el.rows; let best = rows[0];
-    for (const r of rows) if (Math.abs(el.X(r.t) - x) < Math.abs(el.X(best.t) - x)) best = r;
-    els.forEach(e => { const l = e.querySelector(".cx"); l.setAttribute("x1", e.X(best.t)); l.setAttribute("x2", e.X(best.t)); l.setAttribute("visibility", "visible"); });
-    tip.innerHTML = `<b>${dayLabelFor(best.t)} ${hh(best.t)}</b>${f1(best.temp)} °C · ${f1(best.precip || 0)} mm · ${f1(best.wind)} m/s`;
-    tip.style.display = ""; const tw = tip.offsetWidth, hx = el.X(best.t);
-    tip.style.left = Math.max(0, Math.min(el.W - tw, hx + (hx > el.W / 2 ? -tw - 10 : 10))) + "px"; tip.style.top = "0px";
-  };
-  const hide = () => { tip.style.display = "none"; els.forEach(e => e.querySelector(".cx").setAttribute("visibility", "hidden")); };
-  els.forEach(e => { const r = e.querySelector("rect:last-of-type"); r.addEventListener("mousemove", move); r.addEventListener("mouseleave", hide);
-    r.addEventListener("touchstart", move, {passive: true}); r.addEventListener("touchmove", move, {passive: true}); r.addEventListener("touchend", () => setTimeout(hide, 1500)); });
-}
-
-function renderCharts() {
-  const rows = ROWS.slice(0, 72);
-  chart(document.getElementById("chartT"), rows, {type: "line", get: r => r.temp, color: css("--temp"), unitTick: "°", aria: "Teplota na 3 dny"});
-  chart(document.getElementById("chartP"), rows, {type: "bar", get: r => r.precip, color: css("--rain"), zero: true, minMax: 1, unitTick: "", axis: true, aria: "Srážky po hodinách na 3 dny (mm)"});
-  hoverCharts(["chartT", "chartP"]);
-}
-
+// ------------------------------------------------------------------ dny
 function renderDays() {
-  const days = P.daily(ROWS).slice(0, 8).filter(d => d.hours >= 3);
-  const lo = Math.min(...days.map(d => d.tmin)), hi = Math.max(...days.map(d => d.tmax));
-  document.getElementById("days").innerHTML = days.map((d, i) => {
-    const l = (d.tmin - lo) / (hi - lo || 1) * 100, w = Math.max(4, (d.tmax - d.tmin) / (hi - lo || 1) * 100);
-    return `<div class="dy ${d.verified ? "" : "unv"}">
-      <div class="n">${dayName(d.day)}<small>${new Date(d.day + "T12:00:00").toLocaleDateString("cs-CZ", {day: "numeric", month: "numeric"})}</small></div>
-      <div class="i" title="${d.icon.t}">${d.icon.e}</div>
-      <div><div class="tx num"><span class="lo">${t0(d.tmin)}</span><span>${t0(d.tmax)}</span></div>
-        <div class="range"><span style="left:${l}%;width:${w}%"></span></div></div>
-      <div class="side num">${d.precip >= 0.1 ? `<div class="pr">${f1(d.precip)} mm</div>` : "<div>sucho</div>"}<div>vítr ${f1(d.windMax)}</div></div>
-    </div>`;
+  const days = P.daily(ROWS).filter(d => d.hours >= 4).slice(0, 7);
+  const lo = Math.min(...days.map(d => d.tmin)), hi = Math.max(...days.map(d => d.tmax)), span = hi - lo || 1;
+  const warm = css("--temp"), cold = css("--cold");
+  const openKey = sessionGet("openDay");
+  document.getElementById("days").innerHTML = days.map(d => {
+    const l = (d.tmin - lo) / span * 100, w = Math.max(5, (d.tmax - d.tmin) / span * 100);
+    const grad = d.tmax <= 0 ? cold : d.tmin >= 0 ? warm : `linear-gradient(90deg, ${cold}, ${warm})`;
+    const snow = d.snowMm > d.precip / 2;
+    const pr = d.precip >= 0.1 || (d.chance || 0) >= 0.2
+      ? `<div class="c num">${pct(d.chance)}</div><div class="mm num">${d.precip >= 0.1 ? (snow ? `${Math.max(1, Math.round(d.snowMm))} cm` : `${f1(d.precip)} mm`) : "&nbsp;"}</div>`
+      : `<div class="mm">sucho</div>`;
+    // detail po 3 hodinách
+    const slots = d.rows.filter(r => P.localHour(r.t) % 3 === 0).slice(0, 8);
+    return `<div class="day ${d.verified ? "" : "unv"} ${openKey === d.day ? "open" : ""}" data-day="${d.day}">
+      <button aria-expanded="${openKey === d.day}">
+        <div class="n">${dayName(d.day)}<span class="chev">›</span><small>${new Date(d.day + "T12:00:00").toLocaleDateString("cs-CZ", {day: "numeric", month: "numeric"})}</small></div>
+        <div class="i" role="img" aria-label="${d.icon.t}">${d.icon.e}</div>
+        <div class="p ${snow ? "snow" : ""}">${pr}</div>
+        <div class="tr num"><span class="lo">${t0(d.tmin)}</span><div class="bar"><span style="left:${l}%;width:${w}%;background:${grad}"></span></div><span>${t0(d.tmax)}</span></div>
+      </button>
+      <div class="detail"><p>${d.text}${d.verified ? "" : " Vzdálená předpověď, přesnost neověřená."} Vítr max. ${f1(d.windMax)} m/s.</p>
+        <div class="slots">${slots.map(r => `<div><div class="h num">${fmt(r.t, {hour: "numeric"})}</div><div class="e">${P.iconFor(r).e}</div>
+          <div class="tt num">${t0(r.temp)}</div><div class="pr ${r.snow ? "snow" : ""} num">${(r.precip || 0) >= 0.1 ? f1(r.precip) : ""}</div></div>`).join("")}</div>
+      </div></div>`;
   }).join("");
+  document.querySelectorAll(".day > button").forEach(b => b.onclick = () => {
+    const el = b.parentElement, open = !el.classList.contains("open");
+    document.querySelectorAll(".day.open").forEach(x => { x.classList.remove("open"); x.firstElementChild.setAttribute("aria-expanded", "false"); });
+    if (open) { el.classList.add("open"); b.setAttribute("aria-expanded", "true"); }
+    sessionSet("openDay", open ? el.dataset.day : "");
+  });
 }
 
-function renderSources(errors) {
+// ------------------------------------------------------------------ zdroje
+function label(id) { return (LABEL[id] || id).replace(/^Open-Meteo: /, "").replace(/^Open-Meteo \(automatický výběr\)$/, "Open-Meteo auto"); }
+function renderSources() {
   const C = R.choice || {}, names = {temp: "Teplota", precip: "Srážky", wind: "Vítr"};
-  const used = v => b => { const r = ROWS.find(x => P.bucketOf(x.lead) === b && x.src[v]); return r ? r.src[v] : null; };
   const cell = (v, b) => {
-    const p = used(v)(b); if (!p) return "–";
-    const c = ((C[b] || {})[v] || []).find(x => x.provider === p);
-    let extra = "";
-    if (c && v !== "precip") extra = `chyba ${f1(c.mae)}${v === "temp" ? " °C" : " m/s"}` + (Math.abs(c.bias) >= 0.1 ? `, opraveno o ${c.bias > 0 ? "−" : "+"}${f1(Math.abs(c.bias))}` : "");
-    if (c && v === "precip") extra = `zachytí ${Math.round((c.pod || 0) * 100)} % srážek`;
-    if (!c) extra = "výchozí volba (málo dat)";
-    return `${shortLabel(p)}<br><small>${extra}</small>`;
+    const r = ROWS.find(x => P.bucketOf(x.lead) === b && x.src[v]); if (!r) return "–";
+    const p = r.src[v], c = ((C[b] || {})[v] || []).find(x => x.provider === p);
+    const extra = !c ? "výchozí volba" : v === "precip" ? `zachytí ${Math.round((c.pod || 0) * 100)} %`
+      : `chyba ${f1(c.mae)}${v === "temp" ? " °C" : " m/s"}`;
+    return `${label(p)}<br><small>${extra}</small>`;
   };
-  document.getElementById("src").innerHTML = `<table><thead><tr><th></th><th>1–24 h</th><th>25–48 h</th><th>49–72 h</th></tr></thead><tbody>
+  document.getElementById("src").innerHTML = `<table><thead><tr><th></th><th>1. den</th><th>2. den</th><th>3. den</th></tr></thead><tbody>
     ${["temp", "precip", "wind"].map(v => `<tr><th>${names[v]}</th>${["1-24", "25-48", "49-72"].map(b => `<td>${cell(v, b)}</td>`).join("")}</tr>`).join("")}
-    </tbody></table>` + (R.period && R.period.first_issued ? `<p class="note">Výběr podle měření ČHMÚ za ${Math.round((Date.parse(R.period.last_issued) - Date.parse(R.period.first_issued)) / 864e5)} dní, aktualizuje se se sběrem dat.</p>` : "");
-  const e = Object.entries(errors);
-  document.getElementById("errs").textContent = e.length ? "Nepodařilo se stáhnout: " + e.map(([k, v]) => `${label(k === "openmeteo" ? "openmeteo_best_match" : k).replace(/ \(.*/, "")} (${v})`).join(", ") + ". Použity další modely v pořadí." : "";
+    </tbody></table>`;
+  const e = Object.entries(ERRORS);
+  document.getElementById("errs").textContent = e.length ? "Některé zdroje se nepodařilo stáhnout (" + e.map(([k]) => k).join(", ") + "), použity další modely v pořadí." : "";
+}
+
+// ------------------------------------------------------------------ běh
+function sessionGet(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
+function sessionSet(k, v) { try { sessionStorage.setItem(k, v); } catch {} }
+function renderAll() {
+  if (!ROWS.length) return;
+  renderHero(); renderRain(); renderTemp(); renderDays(); renderSources();
+}
+function setUpdated(t, cached) {
+  document.getElementById("upd").textContent = (cached ? "uloženo " : "") + hh(t);
 }
 
 async function load() {
-  try { R = await (await fetch("results.json", {cache: "no-store"})).json(); } catch { R = {}; }
-  (R.providers || []).forEach(p => LABEL[p.id] = p.label);
-  Object.assign(LABEL, {brightsky: LABEL.brightsky || "Bright Sky (DWD MOSMIX)", metno: LABEL.metno || "MET Norway (Yr)",
-    openmeteo_best_match: LABEL.openmeteo_best_match || "Open-Meteo (automatický výběr)"});
-  const lat = R.lat ?? 49.9803, lon = R.lon ?? 16.4222, now = Date.now();
-  const {data, errors} = await P.fetchAll(R.choice, lat, lon, now);
-  ROWS = P.blend(data, R.choice, now);
-  if (!ROWS.length) { document.getElementById("nowCard").innerHTML = `<p class="err">Předpověď se nepodařilo stáhnout. Zkuste to za chvíli.</p>`; renderSources(errors); return; }
-  document.getElementById("upd").textContent = "aktualizováno " + hh(now);
-  renderNow(); renderStrip(); renderCharts(); renderDays(); renderSources(errors);
+  const btn = document.getElementById("refresh"); btn.classList.add("spin");
+  try {
+    try { R = await (await fetch("results.json", {cache: "no-store"})).json(); } catch { R = R || {}; }
+    (R.providers || []).forEach(p => LABEL[p.id] = p.label);
+    LABEL.brightsky ||= "Bright Sky"; LABEL.metno ||= "MET Norway"; LABEL.openmeteo_best_match ||= "Open-Meteo auto";
+    NOW = Date.now();
+    const {data, errors} = await P.fetchAll(R.choice, R.lat ?? 49.9803, R.lon ?? 16.4222, NOW);
+    const rows = P.blend(data, R.choice, NOW);
+    if (rows.length) {
+      ROWS = rows; ERRORS = errors; setUpdated(NOW, false); renderAll();
+      try { localStorage.setItem(CACHE, JSON.stringify({savedAt: NOW, rows, R: {choice: R.choice, providers: R.providers}})); } catch {}
+    } else if (!ROWS.length) {
+      document.getElementById("hero").innerHTML = `<p class="err">Předpověď se nepodařilo stáhnout. Zkontrolujte připojení a klepněte na ↻.</p>`;
+    }
+  } finally { btn.classList.remove("spin"); }
 }
 
+// okamžitě ukázat poslední uloženou předpověď, pak stáhnout novou
+try {
+  const c = JSON.parse(localStorage.getItem(CACHE) || "null");
+  if (c && Date.now() - c.savedAt < 12 * H) {
+    NOW = Date.now(); R = c.R || {}; (R.providers || []).forEach(p => LABEL[p.id] = p.label);
+    ROWS = c.rows.filter(r => r.t > NOW - H / 2).map(r => ({...r, lead: Math.max(1, Math.round((r.t - NOW) / H))}));
+    setUpdated(c.savedAt, true); renderAll();
+  }
+} catch {}
 load();
-let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => ROWS.length && renderCharts(), 150); });
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => ROWS.length && renderCharts());
-// po návratu do aplikace po víc než 30 minutách stáhnout znovu
-let last = Date.now();
-document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 30 * 60e3) { last = Date.now(); load(); } });
+
+document.getElementById("refresh").onclick = load;
+let lastLoad = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && Date.now() - lastLoad > 15 * 60e3) { lastLoad = Date.now(); load(); }
+});
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { renderRain(); renderTemp(); }, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
 </script>
 </body>
 </html>
