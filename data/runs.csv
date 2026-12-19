@@ -629,3 +629,7 @@ run_utc,provider,ok,rows,latency_ms,error
 2026-12-18T22:08:13Z,metno,1,63,770,
 2026-12-18T22:08:13Z,brightsky,1,72,661,
 2026-12-18T22:08:13Z,chmi_observations,1,46,5932,
+2026-12-19T05:24:31Z,openmeteo,1,766,106,
+2026-12-19T05:24:31Z,metno,1,62,717,
+2026-12-19T05:24:31Z,brightsky,1,72,665,
+2026-12-19T05:24:31Z,chmi_observations,1,30,2179,
